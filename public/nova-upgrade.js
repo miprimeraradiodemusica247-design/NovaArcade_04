@@ -153,7 +153,15 @@ document.addEventListener("keydown",function(e){
  if(e.key.toLowerCase()==="g"&&e.shiftKey){location.hash="";window.scrollTo({top:0,behavior:"smooth"});}
  if(e.key==="Escape"){var d=document.getElementById("novaSettings");if(d&&d.open)d.close();}
 });
-var observer=new MutationObserver(function(){decorate();});
+var decorateQueued=false;
+function scheduleDecorate(){
+ if(decorateQueued)return;
+ decorateQueued=true;
+ var run=function(){decorateQueued=false;decorate();};
+ if(typeof window.requestAnimationFrame==="function")window.requestAnimationFrame(run);
+ else Promise.resolve().then(run);
+}
+var observer=new MutationObserver(scheduleDecorate);
 var start=function(){decorate();var app=document.getElementById("app");if(app)observer.observe(app,{childList:true,subtree:true});window.addEventListener("hashchange",decorate);};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 apply();
