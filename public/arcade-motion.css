@@ -1642,4 +1642,9 @@ body:has(#app > .player-title) :where(a, button, input, select, textarea, [tabin
     content-visibility: auto;
     contain-intrinsic-size: auto 260px;
   }
+
+  /* List rows are shorter than grid cards; reserve a closer off-screen size. */
+  body.nova-list-view:has(#app > .hero) .card {
+    contain-intrinsic-size: auto 150px;
+  }
 }

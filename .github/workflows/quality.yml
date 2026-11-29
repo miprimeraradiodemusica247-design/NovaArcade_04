@@ -230,6 +230,15 @@ jobs:
           assert(!/player-title|admin|account|auth/i.test(block),
             'Deferred rendering must not extend to player, account or admin views.');
 
+          const listViewOverride = block.match(/body\\.nova-list-view:has\\(#app > \\.hero\\)\\s+\\.card\\s*\\{([^}]*)\\}/);
+          assert(listViewOverride, 'List view must override the default card placeholder size.');
+          assert.match(listViewOverride[1], /contain-intrinsic-size:\\s*auto\\s+150px\\s*;/,
+            'List view cards must reserve a compact intrinsic size.');
+
+          const preferencesCss = fs.readFileSync('public/nova-upgrade.css', 'utf8');
+          assert(preferencesCss.includes('body.nova-list-view #app .catalog-content .card'),
+            'The list-view mode must remain available.');
+
           console.log('Deferred public catalogue rendering scope: OK');
           NODE
 
