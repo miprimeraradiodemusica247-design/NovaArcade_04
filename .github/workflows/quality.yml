@@ -230,9 +230,9 @@ jobs:
           assert(!/player-title|admin|account|auth/i.test(block),
             'Deferred rendering must not extend to player, account or admin views.');
 
-          const listViewOverride = block.match(/body\\.nova-list-view:has\\(#app > \\.hero\\)\\s+\\.card\\s*\\{([^}]*)\\}/);
+          const listViewOverride = block.match(/body\.nova-list-view:has\(#app > \.hero\)\s+\.card\s*\{([^}]*)\}/);
           assert(listViewOverride, 'List view must override the default card placeholder size.');
-          assert.match(listViewOverride[1], /contain-intrinsic-size:\\s*auto\\s+150px\\s*;/,
+          assert.match(listViewOverride[1], /contain-intrinsic-size:\s*auto\s+150px\s*;/,
             'List view cards must reserve a compact intrinsic size.');
 
           const preferencesCss = fs.readFileSync('public/nova-upgrade.css', 'utf8');
