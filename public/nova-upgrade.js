@@ -162,7 +162,7 @@ function scheduleDecorate(){
  else Promise.resolve().then(run);
 }
 var observer=new MutationObserver(scheduleDecorate);
-var start=function(){decorate();var app=document.getElementById("app");if(app)observer.observe(app,{childList:true,subtree:true});window.addEventListener("hashchange",decorate);};
+var start=function(){decorate();var app=document.getElementById("app");if(app)observer.observe(app,{childList:true});window.addEventListener("hashchange",decorate);};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 apply();
 })();
