@@ -25,6 +25,9 @@ jobs:
             node --check "$file"
           done
 
+      - name: Check public enhancement script syntax
+        run: node --check public/nova-upgrade.js
+
       - name: Validate Vercel SEO routes
         run: |
           node <<'NODE'
