@@ -161,8 +161,21 @@ function scheduleDecorate(){
  if(typeof window.requestAnimationFrame==="function")window.requestAnimationFrame(run);
  else Promise.resolve().then(run);
 }
-var observer=new MutationObserver(scheduleDecorate);
-var start=function(){decorate();var app=document.getElementById("app");if(app)observer.observe(app,{childList:true});window.addEventListener("hashchange",decorate);};
+var observedApp=null;
+function hasShellNode(nodes){
+ for(var i=0;i<nodes.length;i++){
+  var node=nodes[i];
+  if(node&&node.nodeType===1&&(node.matches(".hero,.tabs")||node.querySelector(".hero,.tabs")))return true;
+ }
+ return false;
+}
+var observer=new MutationObserver(function(records){
+ for(var i=0;i<records.length;i++){
+  var record=records[i];
+  if(record.target===observedApp||hasShellNode(record.addedNodes)||hasShellNode(record.removedNodes)){scheduleDecorate();return;}
+ }
+});
+var start=function(){decorate();observedApp=document.getElementById("app");if(observedApp)observer.observe(observedApp,{childList:true,subtree:true});window.addEventListener("hashchange",decorate);};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 apply();
 })();
