@@ -345,7 +345,7 @@ jobs:
             descendants: ['.tabs']
           });
           const hero = fakeElement({ self: ['.hero'] });
-          const tabsWrapper = fakeElement({ descendants: ['.tabs'] });
+          const tabsWrapper = fakeElement({ descendants: ['.hero,.tabs'] });
 
           assert.equal(hasShellNode([cardWithShellDescendant]), false,
             'Catalogue cards must not trigger shell decoration.');
