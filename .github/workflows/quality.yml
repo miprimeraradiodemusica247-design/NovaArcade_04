@@ -288,3 +288,64 @@ jobs:
 
           console.log('Mobile catalogue grid and search layout: OK');
           NODE
+
+      - name: Validate catalogue observer skips card mutations
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const source = fs.readFileSync('public/nova-upgrade.js', 'utf8');
+          const match = source.match(/function hasShellNode\\(nodes\\)\\s*\\{[\\s\\S]*?\\n\\}/);
+
+          assert(match, 'Cannot isolate the catalogue shell-mutation filter.');
+          const hasShellNode = new Function('return (' + match[0] + ')')();
+          let cardQueries = 0;
+
+          function fakeElement({ self = [], ancestors = [], descendants = [] } = {}) {
+            return {
+              nodeType: 1,
+              matches(selector) {
+                if (selector === '.hero,.tabs') {
+                  return self.includes('.hero') || self.includes('.tabs');
+                }
+                return self.includes(selector);
+              },
+              closest(selector) {
+                assert.equal(selector, '.card');
+                return self.includes('.card') || ancestors.includes('.card') ? this : null;
+              },
+              querySelector(selector) {
+                if (self.includes('.card') || ancestors.includes('.card')) cardQueries++;
+                return descendants.includes(selector) ? {} : null;
+              }
+            };
+          }
+
+          const cardWithShellDescendant = fakeElement({
+            self: ['.card'],
+            descendants: ['.hero']
+          });
+          const childInsideCard = fakeElement({
+            ancestors: ['.card'],
+            descendants: ['.tabs']
+          });
+          const hero = fakeElement({ self: ['.hero'] });
+          const tabsWrapper = fakeElement({ descendants: ['.tabs'] });
+
+          assert.equal(hasShellNode([cardWithShellDescendant]), false,
+            'Catalogue cards must not trigger shell decoration.');
+          assert.equal(hasShellNode([childInsideCard]), false,
+            'Mutations inside a catalogue card must be ignored.');
+          assert.equal(hasShellNode([hero]), true,
+            'A newly inserted hero must trigger shell decoration.');
+          assert.equal(hasShellNode([tabsWrapper]), true,
+            'A wrapper containing shell tabs must trigger decoration.');
+          assert.equal(hasShellNode([{ nodeType: 3 }]), false,
+            'Text-node mutations must be ignored.');
+          assert.equal(hasShellNode([cardWithShellDescendant, hero]), true,
+            'A real shell mutation must not be hidden by an adjacent card mutation.');
+          assert.equal(cardQueries, 0,
+            'Card subtrees must be skipped before descendant queries.');
+
+          console.log('Catalogue observer card-subtree filtering: OK');
+          NODE
