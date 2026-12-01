@@ -295,10 +295,25 @@ jobs:
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
           const source = fs.readFileSync('public/nova-upgrade.js', 'utf8');
-          const match = source.match(/function hasShellNode\\(nodes\\)\\s*\\{[\\s\\S]*?\\n\\}/);
-
-          assert(match, 'Cannot isolate the catalogue shell-mutation filter.');
-          const hasShellNode = new Function('return (' + match[0] + ')')();
+          const start = source.indexOf('function hasShellNode(nodes)');
+          assert(start >= 0, 'Cannot find the catalogue shell-mutation filter.');
+          const open = source.indexOf('{', start);
+          assert(open >= 0, 'Malformed catalogue shell-mutation filter.');
+          let depth = 0;
+          let end = -1;
+          for (let i = open; i < source.length; i++) {
+            if (source[i] === '{') depth++;
+            else if (source[i] === '}') {
+              depth--;
+              if (depth === 0) {
+                end = i;
+                break;
+              }
+            }
+          }
+          assert(end >= 0, 'Unclosed catalogue shell-mutation filter.');
+          const helper = source.slice(start, end + 1);
+          const hasShellNode = new Function('return (' + helper + ')')();
           let cardQueries = 0;
 
           function fakeElement({ self = [], ancestors = [], descendants = [] } = {}) {
