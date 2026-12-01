@@ -165,7 +165,11 @@ var observedApp=null;
 function hasShellNode(nodes){
  for(var i=0;i<nodes.length;i++){
   var node=nodes[i];
-  if(node&&node.nodeType===1&&(node.matches(".hero,.tabs")||node.querySelector(".hero,.tabs")))return true;
+  if(!node||node.nodeType!==1)continue;
+  if(node.matches(".hero,.tabs"))return true;
+  /* Infinite-scroll cards never contain shell controls; skip their subtrees. */
+  if(node.matches(".card")||node.closest(".card"))continue;
+  if(node.querySelector(".hero,.tabs"))return true;
  }
  return false;
 }
