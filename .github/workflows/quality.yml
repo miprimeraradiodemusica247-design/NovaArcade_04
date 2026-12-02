@@ -401,8 +401,8 @@ jobs:
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
           const source = fs.readFileSync('public/nova-upgrade.js', 'utf8');
-          const start = source.indexOf('function scheduleDecorate()');
-          assert(start >= 0, 'Cannot find the catalogue decoration scheduler.');
+          const start = source.indexOf('var decorateQueued=false;');
+          assert(start >= 0, 'Cannot find the catalogue decoration scheduler state.');
           const open = source.indexOf('{', start);
           assert(open >= 0, 'Malformed catalogue decoration scheduler.');
           let depth = 0;
