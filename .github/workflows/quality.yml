@@ -395,3 +395,79 @@ jobs:
 
           console.log('Catalogue observer card-subtree filtering: OK');
           NODE
+- name: Validate catalogue decoration scheduler batching
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const source = fs.readFileSync('public/nova-upgrade.js', 'utf8');
+          const start = source.indexOf('function scheduleDecorate()');
+          assert(start >= 0, 'Cannot find the catalogue decoration scheduler.');
+          const open = source.indexOf('{', start);
+          assert(open >= 0, 'Malformed catalogue decoration scheduler.');
+          let depth = 0;
+          let end = -1;
+          for (let i = open; i < source.length; i++) {
+            if (source[i] === '{') depth++;
+            else if (source[i] === '}') {
+              depth--;
+              if (depth === 0) {
+                end = i;
+                break;
+              }
+            }
+          }
+          assert(end >= 0, 'Unclosed catalogue decoration scheduler.');
+          const helper = source.slice(start, end + 1);
+          const createScheduler = new Function('window', 'Promise', 'decorate',
+            helper + '\\nreturn scheduleDecorate;');
+
+          const frames = [];
+          let frameDecorations = 0;
+          const frameScheduler = createScheduler(
+            { requestAnimationFrame(callback) { frames.push(callback); } },
+            Promise,
+            () => { frameDecorations++; }
+          );
+
+          frameScheduler();
+          frameScheduler();
+          frameScheduler();
+          assert.equal(frames.length, 1,
+            'Multiple observer events in one frame must schedule only one decoration.');
+          assert.equal(frameDecorations, 0,
+            'Decoration must wait until the scheduled animation frame.');
+          frames.shift()(16);
+          assert.equal(frameDecorations, 1,
+            'The scheduled animation frame must decorate exactly once.');
+
+          frameScheduler();
+          assert.equal(frames.length, 1,
+            'The scheduler must accept new work after the previous frame completes.');
+          frames.shift()(32);
+          assert.equal(frameDecorations, 2,
+            'A later frame must run one new decoration.');
+
+          const microtasks = [];
+          let fallbackDecorations = 0;
+          const fallbackPromise = {
+            resolve() {
+              return { then(callback) { microtasks.push(callback); } };
+            }
+          };
+          const fallbackScheduler = createScheduler(
+            {},
+            fallbackPromise,
+            () => { fallbackDecorations++; }
+          );
+
+          fallbackScheduler();
+          fallbackScheduler();
+          assert.equal(microtasks.length, 1,
+            'The Promise fallback must also coalesce repeated observer events.');
+          microtasks.shift()();
+          assert.equal(fallbackDecorations, 1,
+            'The Promise fallback must execute decoration exactly once.');
+
+          console.log('Catalogue decoration scheduler batching: OK');
+          NODE
