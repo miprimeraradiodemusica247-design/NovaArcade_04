@@ -314,6 +314,26 @@ jobs:
           assert(end >= 0, 'Unclosed catalogue shell-mutation filter.');
           const helper = source.slice(start, end + 1);
           const hasShellNode = new Function('return (' + helper + ')')();
+          const targetStart = source.indexOf('function isCardMutationTarget(target)');
+          assert(targetStart >= 0, 'Cannot find the card mutation-target guard.');
+          const targetOpen = source.indexOf('{', targetStart);
+          let targetDepth = 0;
+          let targetEnd = -1;
+          for (let i = targetOpen; i < source.length; i++) {
+            if (source[i] === '{') targetDepth++;
+            else if (source[i] === '}') {
+              targetDepth--;
+              if (targetDepth === 0) {
+                targetEnd = i;
+                break;
+              }
+            }
+          }
+          assert(targetEnd >= 0, 'Unclosed card mutation-target guard.');
+          const targetHelper = source.slice(targetStart, targetEnd + 1);
+          const isCardMutationTarget = new Function('return (' + targetHelper + ')')();
+          assert.match(source, /if\\s*\\(isCardMutationTarget\\(record\\.target\\)\\)continue;/,
+            'MutationObserver must skip mutations whose target is inside a card.');
           let cardQueries = 0;
 
           function fakeElement({ self = [], ancestors = [], descendants = [] } = {}) {
@@ -346,6 +366,17 @@ jobs:
           });
           const hero = fakeElement({ self: ['.hero'] });
           const tabsWrapper = fakeElement({ descendants: ['.hero,.tabs'] });
+
+          const cardMutationTarget = fakeElement({ self: ['.card'] });
+          const nestedCardMutationTarget = fakeElement({ ancestors: ['.card'] });
+          assert.equal(isCardMutationTarget(cardMutationTarget), true,
+            'Mutations directly on a catalogue card must be skipped.');
+          assert.equal(isCardMutationTarget(nestedCardMutationTarget), true,
+            'Mutations inside a catalogue card must be skipped, including detached removed nodes.');
+          assert.equal(isCardMutationTarget(hero), false,
+            'Mutations outside catalogue cards must remain observable.');
+          assert.equal(isCardMutationTarget({ nodeType: 3 }), false,
+            'Non-element mutation targets must be handled safely.');
 
           assert.equal(hasShellNode([cardWithShellDescendant]), false,
             'Catalogue cards must not trigger shell decoration.');

@@ -173,10 +173,15 @@ function hasShellNode(nodes){
  }
  return false;
 }
+function isCardMutationTarget(target){
+ return !!(target&&target.nodeType===1&&(target.matches(".card")||target.closest(".card")));
+}
 var observer=new MutationObserver(function(records){
  for(var i=0;i<records.length;i++){
   var record=records[i];
-  if(record.target===observedApp||hasShellNode(record.addedNodes)||hasShellNode(record.removedNodes)){scheduleDecorate();return;}
+  if(record.target===observedApp){scheduleDecorate();return;}
+  if(isCardMutationTarget(record.target))continue;
+  if(hasShellNode(record.addedNodes)||hasShellNode(record.removedNodes)){scheduleDecorate();return;}
  }
 });
 var start=function(){decorate();observedApp=document.getElementById("app");if(observedApp)observer.observe(observedApp,{childList:true,subtree:true});window.addEventListener("hashchange",decorate);};
