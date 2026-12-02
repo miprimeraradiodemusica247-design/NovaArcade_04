@@ -395,7 +395,7 @@ jobs:
 
           console.log('Catalogue observer card-subtree filtering: OK');
           NODE
-- name: Validate catalogue decoration scheduler batching
+      - name: Validate catalogue decoration scheduler batching
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -420,7 +420,7 @@ jobs:
           assert(end >= 0, 'Unclosed catalogue decoration scheduler.');
           const helper = source.slice(start, end + 1);
           const createScheduler = new Function('window', 'Promise', 'decorate',
-            helper + '\\nreturn scheduleDecorate;');
+            helper + String.fromCharCode(10) + 'return scheduleDecorate;');
 
           const frames = [];
           let frameDecorations = 0;
