@@ -332,7 +332,7 @@ jobs:
           assert(targetEnd >= 0, 'Unclosed card mutation-target guard.');
           const targetHelper = source.slice(targetStart, targetEnd + 1);
           const isCardMutationTarget = new Function('return (' + targetHelper + ')')();
-          assert.match(source, /if\\s*\\(isCardMutationTarget\\(record\\.target\\)\\)continue;/,
+          assert(source.includes('if(isCardMutationTarget(record.target))continue;'),
             'MutationObserver must skip mutations whose target is inside a card.');
           let cardQueries = 0;
 
