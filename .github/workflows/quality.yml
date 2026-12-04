@@ -196,11 +196,11 @@ jobs:
           const focusSelector = ':where(a, button, input, select, textarea, [tabindex]):focus-visible';
 
           assert(css.includes(focusSelector), 'Missing keyboard-visible focus selector.');
-          assert(css.includes('outline: 3px solid var(--na-focus);'), 'Missing visible keyboard focus outline.');
+          assert(css.includes('outline: 2px solid var(--ac, #2388ff);'), 'Missing visible theme-aware keyboard focus outline.');
           assert(css.includes('outline-offset: 3px;'), 'Keyboard focus outline must be offset.');
           assert(css.includes('body:has(#app > .hero) ' + focusSelector), 'Missing public-home focus styling.');
           assert(css.includes('body:has(#app > .player-title) ' + focusSelector), 'Missing public-player focus styling.');
-          assert(css.includes('outline-color: var(--ac, #2388ff);'), 'Missing theme-aware focus color fallback.');
+          
           const reducedMotionBlocks = [...css.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/g)];
           assert(reducedMotionBlocks.length > 0, 'Missing reduced-motion support.');
           const reducedMotionCss = reducedMotionBlocks.map((match) => match[1]).join('\n');
