@@ -1633,7 +1633,8 @@ body:has(#app > .player-title) .player-controls .btn {
 /* Public keyboard focus indicator: use the active theme accent for stronger contrast. */
 body:has(#app > .hero) :where(a, button, input, select, textarea, [tabindex]):focus-visible,
 body:has(#app > .player-title) :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline-color: var(--ac, #2388ff);
+  outline: 2px solid var(--ac, #2388ff);
+  outline-offset: 3px;
 }
 
 /* Defer rendering of off-screen catalogue cards on browsers that support it. */
