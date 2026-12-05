@@ -54,7 +54,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('public/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
           const appScripts = scripts
             .map((match) => match[1])
             .filter((script) => script.includes('window.__novaSupabaseReady.then'));
@@ -62,10 +62,10 @@ jobs:
           if (appScripts.length !== 1) {
             throw new Error('Expected one application script, found ' + appScripts.length);
           }
-          if (!/<html\\s+lang="es"/i.test(html)) {
+          if (!/<html\s+lang="es"/i.test(html)) {
             throw new Error('Missing Spanish document language');
           }
-          if (!/<meta\\s+name="viewport"/i.test(html)) {
+          if (!/<meta\s+name="viewport"/i.test(html)) {
             throw new Error('Missing responsive viewport');
           }
           if (!html.includes('id="app" aria-busy="true"')) {
@@ -82,7 +82,7 @@ jobs:
           NODE
       - name: Ensure local environment files are not tracked
         run: |
-          if git ls-files | grep -E '(^|/)\\.env($|\\.)' | grep -vE '(^|/)\\.env\\.example$'; then
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$'; then
             echo "A local environment file is tracked by Git."
             exit 1
           fi
@@ -110,12 +110,12 @@ jobs:
             throw new Error('Legacy localStorage games must never be imported automatically.');
           }
 
-          const categoryMatch = html.match(/var CATS=\\[([^\\]]+)\\]/);
+          const categoryMatch = html.match(/var CATS=\[([^\]]+)\]/);
           assert(categoryMatch, 'Cannot read storefront categories.');
           const categories = [...categoryMatch[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-          const routeKeys = [...categorySource.matchAll(/^\\s*"([^"]+)": \\{/gm)].map((match) => match[1]);
+          const routeKeys = [...categorySource.matchAll(/^\s*"([^"]+)": \{/gm)].map((match) => match[1]);
           const slug = (value) => value.normalize('NFD')
-            .replace(/[\\u0300-\\u036f]/g, '')
+            .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
@@ -123,13 +123,13 @@ jobs:
           assert.deepEqual(missingRoutes, [], 'Missing SEO category routes: ' + missingRoutes.join(', '));
           assert(!categorySource.includes('}).join("\\\\n");'), 'SEO cards must not render literal backslash-n text.');
 
-          const backupLine = html.split('\\n').find((line) => line.includes('var safeCoverPath='));
+          const backupLine = html.split('\n').find((line) => line.includes('var safeCoverPath='));
           assert(backupLine, 'Backup cover path validator not found.');
           assert(
             backupLine.includes('&&/^[0-9a-f-]{36}\\\\.(?:jpg|png|webp)$/i.test'),
             'Backup cover path must restrict UUID filenames to jpg, png or webp.'
           );
-          const coverPathRegex = /^[0-9a-f-]{36}\\.(?:jpg|png|webp)$/i;
+          const coverPathRegex = /^[0-9a-f-]{36}\.(?:jpg|png|webp)$/i;
           const coverId = '123e4567-e89b-12d3-a456-426614174000';
           for (const extension of ['jpg', 'png', 'webp']) {
             assert(coverPathRegex.test(coverId + '.' + extension), 'Backup rejects .' + extension);
@@ -150,7 +150,7 @@ jobs:
           for (const file of ['api/game.js', 'api/category.js', 'api/sitemap.js']) {
             const source = fs.readFileSync(file, 'utf8');
             assert(source.includes('apikey: supabaseKey'), file + ' must send the publishable key in apikey.');
-            assert(!/Authorization:\\s*["']Bearer ["']\\s*\\+\\s*supabaseKey/.test(source),
+            assert(!/Authorization:\s*["']Bearer ["']\s*\+\s*supabaseKey/.test(source),
               file + ' must not send a publishable key as a bearer token.');
             if (file === 'api/game.js') {
               assert(fs.readFileSync('public/index.html', 'utf8').includes('@supabase/supabase-js@2.119.2'),
@@ -172,7 +172,7 @@ jobs:
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
           const lines = fs.readFileSync('public/robots.txt', 'utf8')
-            .split(/\\r?\\n/)
+            .split(/\r?\n/)
             .map((line) => line.trim());
 
           for (const directive of [
@@ -201,14 +201,14 @@ jobs:
           assert(css.includes('body:has(#app > .hero) ' + focusSelector), 'Missing public-home focus styling.');
           assert(css.includes('body:has(#app > .player-title) ' + focusSelector), 'Missing public-player focus styling.');
           
-          const reducedMotionBlocks = [...css.matchAll(/@media\\s*\\(prefers-reduced-motion:\\s*reduce\\)\\s*\\{([\\s\\S]*?)\\n\\}/g)];
+          const reducedMotionBlocks = [...css.matchAll(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/g)];
           assert(reducedMotionBlocks.length > 0, 'Missing reduced-motion support.');
-          const reducedMotionCss = reducedMotionBlocks.map((match) => match[1]).join('\\n');
-          assert.match(reducedMotionCss, /animation:\\s*none(?:\\s*!important)?;/,
+          const reducedMotionCss = reducedMotionBlocks.map((match) => match[1]).join('\n');
+          assert.match(reducedMotionCss, /animation:\s*none(?:\s*!important)?;/,
             'Reduced-motion mode must disable non-essential animations.');
-          assert.match(reducedMotionCss, /transform:\\s*none(?:\\s*!important)?;/,
+          assert.match(reducedMotionCss, /transform:\s*none(?:\s*!important)?;/,
             'Reduced-motion mode must disable motion transforms.');
-          assert.match(reducedMotionCss, /scroll-behavior:\\s*auto;/,
+          assert.match(reducedMotionCss, /scroll-behavior:\s*auto;/,
             'Reduced-motion mode must disable smooth scrolling.');
 
           console.log('Public keyboard focus and reduced-motion styles: OK');
@@ -220,22 +220,22 @@ jobs:
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
           const css = fs.readFileSync('public/arcade-motion.css', 'utf8');
-          const blocks = [...css.matchAll(/@supports\\s*\\(\\s*content-visibility\\s*:\\s*auto\\s*\\)\\s*\\{([\\s\\S]*?)\\n\\}/g)];
+          const blocks = [...css.matchAll(/@supports\s*\(\s*content-visibility\s*:\s*auto\s*\)\s*\{([\s\S]*?)\n\}/g)];
 
           assert.equal(blocks.length, 1, 'Expected one guarded content-visibility block.');
           const block = blocks[0][1];
-          assert.match(block, /body:has\\(#app > \\.hero\\)\\s+\\.card\\s*\\{/,
+          assert.match(block, /body:has\(#app > \.hero\)\s+\.card\s*\{/,
             'Deferred rendering must target public home cards only.');
-          assert.match(block, /content-visibility:\\s*auto\\s*;/,
+          assert.match(block, /content-visibility:\s*auto\s*;/,
             'Missing deferred rendering declaration.');
-          assert.match(block, /contain-intrinsic-size:\\s*auto\\s+260px\\s*;/,
+          assert.match(block, /contain-intrinsic-size:\s*auto\s+260px\s*;/,
             'Missing intrinsic size to reserve off-screen card space.');
           assert(!/player-title|admin|account|auth/i.test(block),
             'Deferred rendering must not extend to player, account or admin views.');
 
-          const listViewOverride = block.match(/body\\.nova-list-view:has\\(#app > \\.hero\\)\\s+\\.card\\s*\\{([^}]*)\\}/);
+          const listViewOverride = block.match(/body\.nova-list-view:has\(#app > \.hero\)\s+\.card\s*\{([^}]*)\}/);
           assert(listViewOverride, 'List view must override the default card placeholder size.');
-          assert.match(listViewOverride[1], /contain-intrinsic-size:\\s*auto\\s+150px\\s*;/,
+          assert.match(listViewOverride[1], /contain-intrinsic-size:\s*auto\s+150px\s*;/,
             'List view cards must reserve a compact intrinsic size.');
 
           const preferencesCss = fs.readFileSync('public/nova-upgrade.css', 'utf8');
@@ -268,7 +268,7 @@ jobs:
             throw new Error('Unclosed responsive CSS block: ' + marker);
           }
 
-          const compact = (value) => value.replace(/\\s+/g, ' ').trim();
+          const compact = (value) => value.replace(/\s+/g, ' ').trim();
           const mobileGrid = compact(extractBlock(css, '@media (max-width: 480px)'));
           const mobileSearch = compact(extractBlock(css, '@media (max-width: 700px)', true));
           const allCss = compact(css);
