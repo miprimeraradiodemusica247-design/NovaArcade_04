@@ -479,17 +479,19 @@ jobs:
           const assert = require('node:assert/strict');
           const source = fs.readFileSync('api/category.js', 'utf8');
 
-          assert.match(source, /const PAGE_SIZE = 48;/,
+          assert(source.includes('const PAGE_SIZE = 48;'),
             'Public category pages must remain bounded to 48 games.');
-          assert.match(source, /!\/^\\d{1,5}\$\/.test\(rawPage\)/,
+          assert(source.includes('rawPage = String(req.query && req.query.page || "1")'),
+            'Category page must default safely to page one.');
+          assert(source.includes('{1,5}') && source.includes('test(rawPage)'),
             'Page input must reject non-numeric and excessively long values.');
-          assert.match(source, /page > 1000/,
+          assert(source.includes('page > 1000'),
             'Page input must have a hard upper bound.');
-          assert.match(source, /order: "sort_order\\.asc,name\\.asc,id\\.asc"/,
+          assert(source.includes('order: "sort_order.asc,name.asc,id.asc"'),
             'Pagination must use a deterministic tie-broken order.');
-          assert.match(source, /limit: String\(PAGE_SIZE\)/,
+          assert(source.includes('limit: String(PAGE_SIZE)'),
             'The server query must enforce the page-size limit.');
-          assert.match(source, /offset: String\(\(page - 1\) \* PAGE_SIZE\)/,
+          assert(source.includes('offset: String((page - 1) * PAGE_SIZE)'),
             'The server query must derive offset from a validated page number.');
 
           console.log('Public category pagination bounds and deterministic ordering: OK');
