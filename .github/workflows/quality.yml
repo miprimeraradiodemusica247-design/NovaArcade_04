@@ -496,3 +496,81 @@ jobs:
 
           console.log('Public category pagination bounds and deterministic ordering: OK');
           NODE
+
+
+      - name: Validate sitemap HTTP contract without production services
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const assert = require('node:assert/strict');
+
+          const source = fs.readFileSync('api/sitemap.js', 'utf8');
+          const module = { exports: {} };
+          let fetchCalls = 0;
+          const sandbox = {
+            module,
+            exports: module.exports,
+            process: { env: {
+              SUPABASE_URL: 'https://sitemap-test.invalid',
+              SUPABASE_PUBLISHABLE_KEY: 'test-only-not-a-secret'
+            } },
+            URL,
+            URLSearchParams,
+            AbortSignal,
+            fetch: async (url, options) => {
+              fetchCalls++;
+              assert.match(String(url), /^https:\/\/sitemap-test\.invalid\/rest\/v1\/games\?/);
+              assert.equal(options.signal.aborted, false);
+              return { ok: true, status: 200, json: async () => [] };
+            },
+            console: { error() {} }
+          };
+          vm.runInNewContext(source, sandbox, { filename: 'api/sitemap.js' });
+          const handler = module.exports;
+
+          function response() {
+            return {
+              headers: {},
+              statusCode: 200,
+              body: undefined,
+              setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+              status(code) { this.statusCode = code; return this; },
+              send(body) { this.body = body; return this; }
+            };
+          }
+
+          (async () => {
+            const get = response();
+            await handler({ method: 'GET' }, get);
+            assert.equal(get.statusCode, 200);
+            assert.match(get.headers['content-type'], /^application\/xml/);
+            assert.match(get.body, /<urlset xmlns=/);
+            assert.match(get.body, /<loc>https:\/\/novaarcade04\.vercel\.app<\//);
+            assert.equal(fetchCalls, 1);
+
+            const head = response();
+            await handler({ method: 'HEAD' }, head);
+            assert.equal(head.statusCode, 200);
+            assert.equal(head.body, '');
+            assert.equal(fetchCalls, 2);
+
+            const post = response();
+            await handler({ method: 'POST' }, post);
+            assert.equal(post.statusCode, 405);
+            assert.equal(post.headers.allow, 'GET, HEAD');
+            assert.equal(fetchCalls, 2);
+
+            sandbox.process.env.SUPABASE_URL = '';
+            const unavailable = response();
+            await handler({ method: 'GET' }, unavailable);
+            assert.equal(unavailable.statusCode, 503);
+            assert.equal(unavailable.headers['cache-control'], 'no-store');
+            assert.equal(fetchCalls, 2);
+
+            console.log('Sitemap GET/HEAD/405/unavailable contract: OK');
+          })().catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
