@@ -546,7 +546,7 @@ jobs:
             assert.equal(get.statusCode, 200);
             assert.match(get.headers['content-type'], /^application\/xml/);
             assert.match(get.body, /<urlset xmlns=/);
-            assert.match(get.body, /<loc>https:\/\/novaarcade04\.vercel\.app<\//);
+            assert.match(get.body, /<loc>https:\/\/novaarcade04\.vercel\.app\/<\//);
             assert.equal(fetchCalls, 1);
 
             const head = response();
